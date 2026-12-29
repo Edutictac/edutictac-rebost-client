@@ -165,3 +165,10 @@ test('add() con derivedFrom envía X-Rebost-Source e If-Match; readText limita',
   assert.equal(await c.readText(ID, 'source', 100), 'x'.repeat(10));
   await assert.rejects(c.readText(ID, 'source', 5), e => e.code === 'too_large');
 });
+
+test('rechaza rutas del mismo origen que el navegador leería como otro servidor (//host)', () => {
+  for (const endpoint of ['/.//evil.test/api/assets/v1', 'https://commons.test//evil.test/api/assets/v1'])
+    assert.throws(() => new RebostClient({endpoint}), e => e instanceof RebostError && e.code === 'invalid_endpoint');
+  assert.throws(() => pickerUrl({base: '/.//evil.test/assets/', request: 'r'}), e => e instanceof RebostError && e.code === 'invalid_endpoint');
+  assert.equal(new RebostClient({endpoint: '/api/assets/v1/'}).endpoint, '/api/assets/v1');
+});

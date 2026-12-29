@@ -1,5 +1,5 @@
 /* Protocolo postMessage del selector (/assets/?mode=pick). Formato versionado: 'rebost-selection' v1. */
-import {ITEM_ID} from './index.js';
+import {ITEM_ID, RebostError} from './index.js';
 
 export const SELECTION_FORMAT = 'rebost-selection';
 export const SELECTION_VERSION = 1;
@@ -16,6 +16,7 @@ export function newRequestId() {
  */
 export function pickerUrl({base = '/assets/', type, request, lang, collection, families = false} = {}) {
   const url = new URL(base, globalThis.location?.href);
+  if (url.pathname.startsWith('//')) throw new RebostError('invalid_endpoint'); // el iframe la leería como otro servidor
   url.searchParams.set('mode', 'pick');
   if (type) url.searchParams.set('type', type);
   url.searchParams.set('request', request);

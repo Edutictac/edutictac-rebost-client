@@ -46,6 +46,8 @@ export class RebostClient {
     const same = hasLocation ? url.origin === location.origin : url.origin === 'http://same-origin.invalid';
     if (url.search || url.hash) throw new RebostError('invalid_endpoint');
     if (!same && !allowedOrigins.includes(url.origin)) throw new RebostError('same_origin_required');
+    // '//host/…' es una ruta aquí, pero fetch la leería como otro servidor.
+    if (same && url.pathname.startsWith('//')) throw new RebostError('invalid_endpoint');
     this.endpoint = same ? url.pathname.replace(/\/$/, '') : url.origin + url.pathname.replace(/\/$/, '');
     this.credentials = same ? 'same-origin' : 'include';
     this._fetch = fetchImpl;
