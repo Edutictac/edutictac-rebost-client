@@ -28,6 +28,9 @@ export class RebostError extends Error {
   }
 }
 
+/** Texto recortado para una cabecera; quita los surrogates sueltos (p. ej. un emoji partido), que encodeURIComponent rechaza. */
+const headerText = (text, max) => encodeURIComponent(text.slice(0, max).replace(/\p{Surrogate}/gu, ''));
+
 const codeFor = status => status === 401 ? 'session' : status === 404 ? 'not_found'
   : status === 412 ? 'conflict' : status === 413 ? 'too_large' : 'operation_failed';
 
@@ -138,10 +141,10 @@ export class RebostClient {
   async add(file, {name, type, credit = '', license = '', derivedFrom = null}) {
     const sound = type === 'sound';
     if (!file.size || file.size > (sound ? LIMITS.sound : LIMITS.image)) throw new RebostError('too_large', 413, sound ? 'sound_limit' : 'image_limit');
-    const headers = {'Content-Type': file.type || (sound ? 'audio/ogg' : 'image/png'), 'X-Rebost-Name': encodeURIComponent(String(name).slice(0, 200)),
+    const headers = {'Content-Type': file.type || (sound ? 'audio/ogg' : 'image/png'), 'X-Rebost-Name': headerText(String(name), 200),
       'X-Rebost-Type': type};
-    if (credit) headers['X-Rebost-Credit'] = encodeURIComponent(credit.slice(0, 300));
-    if (license) headers['X-Rebost-License'] = encodeURIComponent(license.slice(0, 100));
+    if (credit) headers['X-Rebost-Credit'] = headerText(credit, 300);
+    if (license) headers['X-Rebost-License'] = headerText(license, 100);
     if (derivedFrom) {
       RebostClient.itemPath(derivedFrom.id);
       if (!Number.isSafeInteger(derivedFrom.revision) || derivedFrom.revision < 1) throw new RebostError('invalid');

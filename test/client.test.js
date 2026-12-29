@@ -172,3 +172,15 @@ test('rechaza rutas del mismo origen que el navegador leería como otro servidor
   assert.throws(() => pickerUrl({base: '/.//evil.test/assets/', request: 'r'}), e => e instanceof RebostError && e.code === 'invalid_endpoint');
   assert.equal(new RebostClient({endpoint: '/api/assets/v1/'}).endpoint, '/api/assets/v1');
 });
+
+test('add() recorta nombre y créditos sin partir un emoji ni fallar con texto mal formado', async () => {
+  let headers;
+  const c = new RebostClient({fetch: async (url, o) => { headers = o.headers; return json({id: ID}); }});
+  const file = {size: 3, type: 'image/png'};
+  await c.add(file, {name: 'a'.repeat(199) + '😀', type: 'sprite', credit: 'b'.repeat(299) + '😀', license: 'c'.repeat(99) + '😀'});
+  assert.equal(headers['X-Rebost-Name'], 'a'.repeat(199));
+  assert.equal(headers['X-Rebost-Credit'], 'b'.repeat(299));
+  assert.equal(headers['X-Rebost-License'], 'c'.repeat(99));
+  await c.add(file, {name: 'gat\ud83d 😀', type: 'sprite'});
+  assert.equal(decodeURIComponent(headers['X-Rebost-Name']), 'gat 😀');
+});
